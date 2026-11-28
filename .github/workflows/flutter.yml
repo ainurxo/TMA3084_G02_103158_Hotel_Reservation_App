@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
- build:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -25,5 +25,35 @@ jobs:
       - name: Analyze code
         run: flutter analyze
 
-      - name: Run tests
-        run: flutter test
+      - name: Run tests with coverage
+        run: flutter test --coverage --machine > test-results.json || true
+
+      - name: Publish Test & Coverage Summary
+        if: always()
+        run: |
+          PASSED=$(grep -c '"result":"success"' test-results.json || true)
+          FAILED=$(grep -c '"result":"failure"' test-results.json || true)
+          LF=$(awk -F: '/^LF:/ {sum += $2} END {print sum+0}' coverage/lcov.info)
+          LH=$(awk -F: '/^LH:/ {sum += $2} END {print sum+0}' coverage/lcov.info)
+          PCT=$(awk "BEGIN {if ($LF > 0) printf \"%.2f\", ($LH/$LF)*100; else print \"0.00\"}")
+
+          {
+            echo "### Flutter Test Summary"
+            echo "| Metric | Result |"
+            echo "| :--- | :--- |"
+            echo "| **Passed Tests** | $PASSED |"
+            echo "| **Failed Tests** | $FAILED |"
+            echo "| **Line Coverage** | **$PCT%** ($LH / $LF lines) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$FAILED" -gt 0 ]; then
+            exit 1
+          fi
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/lcov.info
+          if-no-files-found: error
