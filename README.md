@@ -1,6 +1,6 @@
 # tma3084_g02_103158_hotel_reservation_app
 
-A new Flutter project.
+[![Flutter CI](https://github.com/ainurxo/TMA3084_G02_103158_Hotel_Reservation_App/actions/workflows/flutter.yml/badge.svg)](https://github.com/ainurxo/TMA3084_G02_103158_Hotel_Reservation_App/actions/workflows/flutter.yml)
 
 ## Getting Started
 
