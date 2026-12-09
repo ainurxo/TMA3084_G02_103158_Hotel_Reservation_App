@@ -57,7 +57,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
     final guest = _nameController.text.trim();
     final checkInText =
-        MaterialLocalizations.of(context).formatShortDate(_checkIn!);
+      MaterialLocalizations.of(context).formatShortDate(_checkIn!);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Booking saved for $guest')),
     );
@@ -101,7 +101,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 215, 190, 231),
-      appBar: AppBar(title: const Text('Book a Room')),
+      appBar: AppBar(title: const Text('Book a Room'),
+        actions: [
+        IconButton(
+          icon: const Icon(Icons.person_add), 
+          tooltip:'Sign up',
+          onPressed: () => Navigator.pushNamed(context, 'signup'),
+          ), 
+        ],
+      ),  
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,

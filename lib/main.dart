@@ -3,12 +3,11 @@ import 'package:flutter/material.dart';
 
 import 'booking_form_page.dart';
 import 'firebase_options.dart';
+import 'signup_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform
-    );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MainApp());
 }
 
@@ -32,6 +31,8 @@ class MainApp extends StatelessWidget {
         ),
       ),
       home: BookingFormPage(),
+      routes: {'signup' : (context) => const SignupScreen(),
+      },
     );
   }
 }
