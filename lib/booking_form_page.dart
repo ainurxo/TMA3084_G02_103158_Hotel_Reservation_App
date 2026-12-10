@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
@@ -45,7 +48,20 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _saveReservation() async {
+    await FirebaseFirestore.instance.collection('reservations').add({
+      'guestName': _nameController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'checkIn': Timestamp.fromDate(_checkIn!),
+      'guests': _guests.round(),
+      'roomType': _room.name,
+      'breakfast': _breakfast,
+      'userID': FirebaseAuth.instance.currentUser?.uid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -55,15 +71,22 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
     if (!formIsValid || dateError != null || policyError != null) return;
 
+    try {
+      await _saveReservation();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save booking for $e'))
+      );
+      return;
+    }
+    if (!mounted) return;
     final guest = _nameController.text.trim();
-    final checkInText =
-      MaterialLocalizations.of(context).formatShortDate(_checkIn!);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Booking saved for $guest')),
-    );
+    final checkInText = MaterialLocalizations.of(context).formatShortDate(_checkIn!);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Booking saved for $guest')));
 
     // Animation 2
-      Navigator.push(
+    Navigator.push(
       context,
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) => RoomListPage(
@@ -71,14 +94,12 @@ class _BookingFormPageState extends State<BookingFormPage> {
           guests: _guests.round(),
           checkIn: checkInText,
         ),
-    
+
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final slide = Tween<Offset>(
             begin: const Offset(1, 0),
             end: Offset.zero,
-          ).chain
-            (CurveTween(curve: Curves.easeOutCubic),
-          );
+          ).chain(CurveTween(curve: Curves.easeOutCubic));
 
           return SlideTransition(
             position: animation.drive(slide),
@@ -101,15 +122,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 215, 190, 231),
-      appBar: AppBar(title: const Text('Book a Room'),
+      appBar: AppBar(
+        title: const Text('Book a Room'),
         actions: [
-        IconButton(
-          icon: const Icon(Icons.person_add), 
-          tooltip:'Sign up',
-          onPressed: () => Navigator.pushNamed(context, 'signup'),
-          ), 
+          IconButton(
+            icon: const Icon(Icons.person_add),
+            tooltip: 'Sign up',
+            onPressed: () => Navigator.pushNamed(context, 'signup'),
+          ),
         ],
-      ),  
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -119,13 +141,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
 
-              // Visual Change 2
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    colors: [const Color.fromARGB(255, 8, 30, 11), const Color.fromARGB(255, 41, 6, 42)],
+        // Visual Change 2
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              colors: [
+              const Color.fromARGB(255, 8, 30, 11),
+              const Color.fromARGB(255, 41, 6, 42),
+              ],
                   ),
                 ),
                 child: Row(
@@ -133,10 +158,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
                     Icon(Icons.hotel, size: 40, color: scheme.onPrimary),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: Text('Your stay starts here',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
+                      child: Text(
+                        'Your stay starts here',
+                        style: Theme.of(context).textTheme.titleLarge
                             ?.copyWith(color: scheme.onPrimary),
                       ),
                     ),
@@ -152,7 +176,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-
+                      
                       // Visual Change 4
                       TextFormField(
                         controller: _nameController,
@@ -191,7 +215,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           checkIn == null
                               ? 'Choose check-in date'
                               : MaterialLocalizations.of(context)
-                                  .formatShortDate(checkIn),
+                                    .formatShortDate(checkIn),
                         ),
                       ),
                       if (dateError != null) _FadeInError(message: dateError),
@@ -220,19 +244,32 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         style: SegmentedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: const Color.fromARGB(255, 0, 0, 0),
-                          selectedBackgroundColor: const Color.fromARGB(255, 191, 146, 233),
-                          selectedForegroundColor: const Color.fromARGB(255, 0, 0, 0),
+                          selectedBackgroundColor: const Color.fromARGB(
+                            255,
+                            191,
+                            146,
+                            233,
+                          ),
+                          selectedForegroundColor: const Color.fromARGB(
+                            255,
+                            0,
+                            0,
+                            0,
+                          ),
                         ),
                         segments: const [
                           ButtonSegment(
-                              value: RoomPreference.single,
-                              label: Text('Single')),
+                            value: RoomPreference.single,
+                            label: Text('Single'),
+                          ),
                           ButtonSegment(
-                              value: RoomPreference.double,
-                              label: Text('Double')),
+                            value: RoomPreference.double,
+                            label: Text('Double'),
+                          ),
                           ButtonSegment(
-                              value: RoomPreference.family,
-                              label: Text('Family')),
+                            value: RoomPreference.family,
+                            label: Text('Family'),
+                          ),
                         ],
                         selected: {_room},
                         onSelectionChanged: (Set<RoomPreference> s) =>
@@ -287,8 +324,7 @@ class _FadeInError extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 200),
-      builder: (context, value, child) =>
-          Opacity(opacity: value, child: child),
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
       child: Padding(
         padding: const EdgeInsets.only(top: 6, left: 12),
         child: Text(
