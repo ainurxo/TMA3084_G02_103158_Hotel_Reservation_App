@@ -17,7 +17,7 @@ class _AIScreenState extends State<AIScreen> {
 
   // Model name
   final _model = FirebaseAI.googleAI().generativeModel(
-    model: 'gemini-3.5-flash-lite',
+    model: 'gemini-3.8-flash',
   );
 
   @override
