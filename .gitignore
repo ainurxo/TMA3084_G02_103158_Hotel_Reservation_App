@@ -1,4 +1,6 @@
 # Miscellaneous
+env.json
+.env
 *.class
 *.log
 hs_err_pid*.log
