@@ -55,13 +55,13 @@ jobs:
             echo "storeFile=../upload-keystore.jks"
           } > android/key.properties
       - name: Build APKs
-        run: flutter build apk --release --split-per-abi --dart-define=MAPTILER_KEY=${{ secrets.MAPTILER_KEY }}
+        run: flutter build apk --release --target-platform android-arm64 --dart-define=MAPTILER_KEY=${{ secrets.MAPTILER_KEY }}
       - name: Build app bundle
         run: flutter build appbundle --release --dart-define=MAPTILER_KEY=${{ secrets.MAPTILER_KEY }}
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
           generate_release_notes: true
