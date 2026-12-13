@@ -33,27 +33,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-            distribution: temurin
-            java-version: '17'
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-            channel: stable
-            cache: true
+          channel: stable
+          cache: true
       - run: flutter pub get
       - name: Restore signing key
         env:
-            KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-            KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-            KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-            KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$GITHUB_WORKSPACE/android/upload-keystore.jks"
+          STORE_PW=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KEY_PW=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
+          ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
           {
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "storeFile=../upload-keystore.jks"
+            echo "storePassword=$STORE_PW"
+            echo "keyPassword=$KEY_PW"
+            echo "keyAlias=$ALIAS"
+            echo "storeFile=$GITHUB_WORKSPACE/android/upload-keystore.jks"
           } > android/key.properties
+          keytool -list -keystore "$GITHUB_WORKSPACE/android/upload-keystore.jks" -storepass "$STORE_PW" > /dev/null
       - name: Build APKs
         run: flutter build apk --release --target-platform android-arm64 --dart-define=MAPTILER_KEY=${{ secrets.MAPTILER_KEY }}
       - name: Build app bundle
